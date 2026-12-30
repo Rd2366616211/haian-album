@@ -180,6 +180,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--primary);outlin
 .gslide img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(.96);transition:transform .36s cubic-bezier(.22,1,.36,1)}
 .gslide.on img{transform:scale(1)}
 .gslide video{width:100%;height:100%;object-fit:contain;display:block;background:#0B1F18}
+.videotip{position:absolute;left:12px;right:12px;bottom:44px;text-align:center;font-size:11px;line-height:1.5;color:#fff;background:rgba(6,31,24,.72);border-radius:8px;padding:6px 8px;pointer-events:none}
 .gbtn{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:rgba(6,78,59,.75);color:#fff;display:grid;place-items:center}
 .gbtn.prev{left:10px}.gbtn.next{right:10px}.gbtn svg{width:20px;height:20px}
 .dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px}
@@ -491,15 +492,15 @@ function closeDetail(){
   $('#overlay').classList.remove('open'); document.body.style.overflow = ''; active = null;
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden) stopAllVideos(); });
-function slidesOf(d){ return d ? [...(d.video ? [d.video] : []), ...d.imgs] : []; }
+function slidesOf(d){ return d ? [...d.imgs, ...(d.video ? [d.video] : [])] : []; }
 function renderTrack(){
   const slides = slidesOf(active);
-  const hasVid = Boolean(active && active.video);
+  const vidIdx = active && active.video ? slides.length - 1 : -1;
   $('#gTrack').innerHTML = slides.map((src,i)=>{
-    const isVid = hasVid && i === 0;
+    const isVid = i === vidIdx;
     return '<div class="gslide' + (i===0?' on':'') + '">' + (isVid
-      ? '<video controls playsinline preload="none" poster="' + active.imgs[0] + '" src="' + src + '"></video>'
-      : '<img src="' + src + '" alt="' + esc(active.brand + active.model) + ' 图' + i + '">') + '</div>';
+      ? '<video controls playsinline preload="none" data-src="' + src + '" poster="' + (active.imgs[0]||'') + '" src="' + src + '"></video><div class="videotip">视频在线加载约 1–2MB，网络慢请稍候 · 可先左右看实拍图</div>'
+      : '<img data-src="' + src + '" alt="' + esc(active.brand + active.model) + ' 图' + (i+1) + '">') + '</div>';
   }).join('');
   $('#gPrev').hidden = slides.length < 2; $('#gNext').hidden = slides.length < 2;
   $('#gDots').innerHTML = slides.map((_,i)=>'<span class="dotg' + (i===0?' on':'') + '"></span>').join('');
@@ -515,7 +516,10 @@ function goSlide(i){
   track.querySelectorAll('.gslide').forEach((s,k)=>{
     const on = k===gIndex;
     s.classList.toggle('on', on);
+    const img = s.querySelector('img[data-src]');
+    if(img && (on || k===gIndex+1 || k===gIndex-1)){ img.src = img.dataset.src; img.removeAttribute('data-src'); }
     const v = s.querySelector('video');
+    if(v && on && !v.getAttribute('src')) v.setAttribute('src', v.dataset.src);
     if(v && !on){ try { v.pause(); v.removeAttribute('src'); v.load(); } catch(e){} }
   });
   $('#gDots').querySelectorAll('.dotg').forEach((d,k)=>d.classList.toggle('on', k===gIndex));
